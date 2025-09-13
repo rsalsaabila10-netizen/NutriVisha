@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>NutriVIsha</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f1f8e9; text-align: center; margin: 0; padding: 20px; }
+    h1 { color: #2e7d32; margin-bottom: 10px; }
+    .level-container { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; margin: 20px 0; }
+    .level {
+      width: 90px; height: 90px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: #a5d6a7; font-weight: bold; cursor: pointer;
+      border: 3px solid #388e3c; font-size: 14px; transition: 0.3s;
+    }
+    .level:hover { transform: scale(1.1); }
+    .locked { background: #c8e6c9; opacity: 0.5; cursor: not-allowed; }
+    #quiz { margin-top: 30px; }
+    .question { font-size: 18px; margin: 20px 0; font-weight: bold; }
+    .option {
+      display: block; margin: 8px auto; padding: 12px; width: 85%;
+      border: 2px solid #4CAF50; border-radius: 8px; background: #fff;
+      cursor: pointer; font-size: 15px; transition: 0.3s;
+    }
+    .correct { background: #4caf50 !important; color: white; }
+    .wrong { background: #e53935 !important; color: white; }
+    #progressBar {
+      width: 80%; height: 20px; background: #ddd; border-radius: 10px;
+      margin: 15px auto; overflow: hidden;
+    }
+    #progressFill {
+      height: 100%; width: 0%; background: #4caf50; transition: width 0.5s;
+    }
+    #stars { font-size: 28px; margin-top: 10px; color: gold; }
+  </style>
+</head>
+<body>
+
+  <h1>🍎 NutriVIsha</h1>
+  <p>Belajar Gizi Jadi Seru!</p>
+
+  <div class="level-container">
+    <div class="level" onclick="startLevel(1)">Level 1</div>
+    <div class="level locked" id="level2" onclick="startLevel(2)">Level 2</div>
+    <div class="level locked" id="level3" onclick="startLevel(3)">Level 3</div>
+    <div class="level locked" id="level4" onclick="startLevel(4)">Level 4</div>
+    <div class="level locked" id="level5" onclick="startLevel(5)">Level 5</div>
+  </div>
+
+  <div id="quiz" style="display:none;"></div>
+  <div id="progressBar"><div id="progressFill"></div></div>
+  <div id="stars"></div>
+
+  <!-- Suara -->
+  <audio id="correctSound" src="correct.mp3"></audio>
+  <audio id="wrongSound" src="wrong.mp3"></audio>
+
+  <script>
+    let current = 0;
+    let score = 0;
+    let currentLevel = 0;
+
+    // Semua soal NutriVIsha
+    const quizData = {
+      1: [
+        { question: "Makanan pokok orang Indonesia adalah…", options: ["Nasi 🍚", "Pizza 🍕", "Burger 🍔"], answer: 0 },
+        { question: "Buah pepaya banyak mengandung vitamin…", options: ["Vitamin A", "Vitamin C", "Vitamin D"], answer: 1 },
+        { question: "Minum air putih bermanfaat untuk…", options: ["Membuat ngantuk", "Menyegarkan tubuh", "Menambah berat badan"], answer: 1 },
+        { question: "Sayur bayam mengandung banyak…", options: ["Zat besi", "Gula", "Minyak"], answer: 0 },
+        { question: "Makan buah dan sayur membuat tubuh…", options: ["Sehat", "Lemah", "Lelah"], answer: 0 },
+        { question: "Contoh makanan pokok selain nasi adalah…", options: ["Jagung 🌽", "Permen 🍬", "Donat 🍩"], answer: 0 },
+        { question: "Susu bermanfaat untuk menguatkan…", options: ["Tulang", "Rambut", "Kuku"], answer: 0 },
+        { question: "Vitamin C bisa diperoleh dari…", options: ["Jeruk 🍊", "Roti 🍞", "Ayam 🍗"], answer: 0 },
+        { question: "Makanan sehat sebaiknya dimakan…", options: ["Beraneka ragam", "Satu saja", "Hanya manis"], answer: 0 },
+        { question: "Tubuh butuh istirahat yang cukup agar…", options: ["Cepat sakit", "Tetap sehat", "Lemas"], answer: 1 }
+      ],
+      2: [
+        { question: "Cemilan sehat di sekolah sebaiknya…", options: ["Keripik pedas 🌶️", "Buah potong 🍎🍌", "Permen warna-warni 🍭"], answer: 1 },
+        { question: "Susu bagus untuk tulang karena mengandung…", options: ["Kalsium", "Gula", "Minyak"], answer: 0 },
+        { question: "ASI eksklusif diberikan sampai usia…", options: ["6 bulan", "1 tahun", "2 tahun"], answer: 0 },
+        { question: "MP-ASI diberikan mulai usia…", options: ["0 bulan", "6 bulan", "2 tahun"], answer: 1 },
+        { question: "Makan terlalu banyak gorengan bisa membuat…", options: ["Sehat", "Berminyak", "Kuat"], answer: 1 },
+        { question: "Vitamin D berfungsi untuk…", options: ["Menyerap kalsium", "Menguatkan rambut", "Membuat kenyang"], answer: 0 },
+        { question: "Kekurangan vitamin A bisa membuat…", options: ["Mata rabun", "Kaki sakit", "Cepat lapar"], answer: 0 },
+        { question: "Sumber zat besi hewani yang baik adalah…", options: ["Daging sapi 🥩", "Biskuit 🍪", "Es krim 🍨"], answer: 0 },
+        { question: "Bayi sehat biasanya tumbuh…", options: ["Tinggi & kuat", "Kurang gizi", "Sakit-sakitan"], answer: 0 },
+        { question: "Manfaat protein adalah…", options: ["Membangun otot 💪", "Membuat ngantuk", "Membuat rambut putih"], answer: 0 }
+      ],
+      3: [
+        { question: "Kekurangan zat besi dapat membuat anak jadi…", options: ["Cepat lelah 😴", "Selalu kenyang", "Jadi tinggi sekali"], answer: 0 },
+        { question: "Stunting adalah kondisi…", options: ["Tinggi badan pendek", "Berat badan naik", "Sangat gemuk"], answer: 0 },
+        { question: "Penyakit akibat kekurangan vitamin D adalah…", options: ["Rakhitis", "Flu", "Demam"], answer: 0 },
+        { question: "Makan terlalu banyak gula bisa menyebabkan…", options: ["Obesitas", "Kurang gizi", "Mata minus"], answer: 0 },
+        { question: "Hipertensi sering dikaitkan dengan konsumsi…", options: ["Garam", "Buah", "Sayur"], answer: 0 },
+        { question: "Diabetes terjadi karena terlalu banyak…", options: ["Gula", "Protein", "Air"], answer: 0 },
+        { question: "Remaja putri kekurangan gizi sering mengalami…", options: ["Anemia", "Rambut panjang", "Kuku kuat"], answer: 0 },
+        { question: "Penyakit gondok disebabkan oleh kurangnya…", options: ["Yodium", "Vitamin C", "Protein"], answer: 0 },
+        { question: "Karbohidrat berlebih akan disimpan sebagai…", options: ["Lemak", "Protein", "Vitamin"], answer: 0 },
+        { question: "Kolesterol tinggi bisa meningkatkan risiko…", options: ["Penyakit jantung ❤️", "Mata minus", "Telinga berdengung"], answer: 0 }
+      ],
+      4: [
+        { question: "Jika sering minum soft drink, bisa membuat…", options: ["Gigi rusak 🦷", "Rambut rontok", "Hidung sakit"], answer: 0 },
+        { question: "Kebutuhan energi remaja dipengaruhi oleh…", options: ["Aktivitas fisik", "Warna rambut", "Tinggi sepatu"], answer: 0 },
+        { question: "Makanan cepat saji biasanya tinggi…", options: ["Lemak & garam", "Vitamin", "Serat"], answer: 0 },
+        { question: "Tidak sarapan bisa membuat…", options: ["Sulit konsentrasi 🧠", "Tambah tinggi", "Tidur cepat"], answer: 0 },
+        { question: "Olahraga yang disarankan minimal…", options: ["30 menit sehari", "1 menit sehari", "5 jam sehari"], answer: 0 },
+        { question: "Vitamin yang larut dalam air adalah…", options: ["Vitamin C & B", "Vitamin A & D", "Vitamin E & K"], answer: 0 },
+        { question: "Gizi lebih pada remaja bisa menyebabkan…", options: ["Obesitas", "Kuku panjang", "Mata biru"], answer: 0 },
+        { question: "Makanan berserat berfungsi untuk…", options: ["Melancarkan pencernaan 🚽", "Menyuburkan rambut", "Membuat kenyang terus"], answer: 0 },
+        { question: "Junk food artinya…", options: ["Makanan cepat saji tidak sehat", "Makanan sehat", "Minuman segar"], answer: 0 },
+        { question: "Anemia pada remaja sering karena kurang…", options: ["Zat besi", "Air putih", "Tidur siang"], answer: 0 }
+      ],
+      5: [
+        { question: "Agar sehat, kita harus makan…", options: ["Satu jenis saja", "Beraneka ragam", "Hanya manis"], answer: 1 },
+        { question: "AKG artinya…", options: ["Angka Kecukupan Gizi", "Asosiasi Kuliner Gizi", "Air Kesehatan Gratis"], answer: 0 },
+        { question: "Gizi buruk bisa disebabkan oleh…", options: ["Kurang makan & sakit", "Terlalu banyak tidur", "Sering main"], answer: 0 },
+        { question: "1000 HPK adalah…", options: ["Seribu Hari Pertama Kehidupan", "Seribu Hari Pertama Kuliah", "Seribu Hari Pekerjaan Kantor"], answer: 0 },
+        { question: "BMI digunakan untuk mengukur…", options: ["Status gizi", "Warna kulit", "Panjang rambut"], answer: 0 },
+        { question: "Stunting berdampak jangka panjang pada…", options: ["Kecerdasan & kesehatan", "Warna rambut", "Ukuran kaki"], answer: 0 },
+        { question: "Fortifikasi pangan artinya…", options: ["Menambah zat gizi ke makanan", "Makan banyak makanan", "Mengurangi porsi"], answer: 0 },
+        { question: "Program tablet tambah darah di sekolah untuk mencegah…", options: ["Anemia", "Obesitas", "Flu"], answer: 0 },
+        { question: "Pola gizi seimbang artinya…", options: ["Makan sesuai kebutuhan", "Makan sesuka hati", "Tidak makan"], answer: 0 },
+        { question: "Tujuan pendidikan gizi adalah…", options: ["Meningkatkan pengetahuan & kebiasaan sehat", "Bikin lapar", "Tidur nyenyak"], answer: 0 }
+      ]
+    };
+
+    function startLevel(level) {
+      if (document.getElementById("level" + level)?.classList.contains("locked")) {
+        alert("Level terkunci 🚫. Selesaikan level sebelumnya dulu!");
+        return;
+      }
+      currentLevel = level;
+      current = 0;
+      score = 0;
+      document.getElementById("quiz").style.display = "block";
+      document.getElementById("stars").innerText = "";
+      document.getElementById("progressFill").style.width = "0%";
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const levelQuestions = quizData[currentLevel];
+      if (current < levelQuestions.length) {
+        const q = levelQuestions[current];
+        document.getElementById("quiz").innerHTML = `
+          <div class="question">${q.question}</div>
+          ${q.options.map((opt, i) => `
+            <button class="option" id="opt${i}" onclick="checkAnswer(${i})">${opt}</button>
+          `).join('')}
+        `;
+        let progress = (current / levelQuestions.length) * 100;
+        document.getElementById("progressFill").style.width = progress + "%";
+      } else {
+        endLevel();
+      }
+    }
+
+    function checkAnswer(selected) {
+      const q = quizData[currentLevel][current];
+      const correctIndex = q.answer;
+
+      if (selected === correctIndex) {
+        document.getElementById("opt" + selected).classList.add("correct");
+        document.getElementById("correctSound").play();
+        score++;
+      } else {
+        document.getElementById("opt" + selected).classList.add("wrong");
+        document.getElementById("opt" + correctIndex).classList.add("correct");
+        document.getElementById("wrongSound").play();
+      }
+
+      document.querySelectorAll(".option").forEach(btn => btn.disabled = true);
+
+      setTimeout(() => {
+        current++;
+        loadQuestion();
+      }, 1200);
+    }
+
+    function endLevel() {
+      let total = quizData[currentLevel].length;
+      let stars = "";
+      if (score === total) stars = "⭐⭐⭐";
+      else if (score >= total-2) stars = "⭐⭐";
+      else stars = "⭐";
+      document.getElementById("quiz").innerHTML = `<h2>Level ${currentLevel} selesai!</h2><p>Skor: ${score}/${total}</p>`;
+      document.getElementById("stars").innerText = stars;
+
+      if (currentLevel < 5) {
+        document.getElementById("level"+(currentLevel+1)).classList.remove("locked");
+      }
+      document.getElementById("progressFill").style.width = "100%";
+    }
+  </script>
+</body>
+</html>
